@@ -1,11 +1,10 @@
 "use client";
 
 import {
-  getGuestId,
-  getGuestSessionData,
   initializeGuestSession,
 } from "@/lib/guest-session";
 import { API_ROUTES } from "@/lib/api-config";
+import { useCart } from "@/lib/cart-context";
 
 import { useEffect, useState } from "react";
 import {
@@ -38,6 +37,7 @@ interface MenuItem {
 }
 
 export default function UserMenuPage() {
+  const { addToCart } = useCart();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +48,6 @@ export default function UserMenuPage() {
   const [quantity, setQuantity] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState("");
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [sessionInfo, setSessionInfo] = useState<{ tableNo: string; guestId: string } | null>(null);
 
   // =========================================
@@ -136,91 +135,39 @@ export default function UserMenuPage() {
   });
 
   // =========================================
-  // Handle Order Confirmation
+  // Handle Add to Order (Cart)
   // =========================================
 
-  const handleConfirmOrder = async () => {
-    if (!selectedItem || isSubmitting) return;
+  const handleConfirmOrder = () => {
+    if (!selectedItem) return;
 
-    // Step 1: Get Guest Session Data from sessionStorage
-    const sessionData = getGuestSessionData();
-    const guestId = sessionData.guestId;
-    const tableNo = sessionData.tableNo;
-    const sessionId = sessionData.sessionId;
-
-    if (!guestId) {
-      toast.error(
-        "Guest session not found. Please refresh the page."
-      );
-      return;
-    }
-
-    // Step 2: Check Item Availability
+    // Check Item Availability
     if (selectedItem.availability !== "Available") {
       toast.error("Sorry! This item is currently unavailable.");
       return;
     }
 
-    try {
-      setIsSubmitting(true);
+    // Calculate Price
+    const finalPrice = selectedItem.discountPrice ?? selectedItem.price;
 
-      // Step 3: Calculate Price
-      const finalPrice =
-        selectedItem.discountPrice ?? selectedItem.price;
+    // Add to My Order (Cart state) without submitting confirmed order to manager
+    addToCart({
+      itemId: selectedItem._id,
+      name: selectedItem.name,
+      price: finalPrice,
+      quantity: quantity,
+      imageUrl: selectedItem.imageUrl || "",
+      specialInstructions: specialInstructions.trim() || undefined,
+    });
 
-      const totalAmount = finalPrice * quantity;
+    toast.success(
+      `Added ${quantity}x ${selectedItem.name} to My Order!`
+    );
 
-      // Step 4: Create Order Payload with Table & Session
-      const orderPayload = {
-        guestId: guestId,
-        tableNo: tableNo,
-        sessionId: sessionId,
-        itemId: selectedItem._id,
-        name: selectedItem.name,
-        price: finalPrice,
-        quantity: quantity,
-        totalAmount: totalAmount,
-        imageUrl: selectedItem.imageUrl || "",
-        specialInstructions: specialInstructions.trim() || undefined,
-      };
-
-      // Step 5: Send Order to Backend
-      const res = await fetch(API_ROUTES.CONFIRMED_ITEMS, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(orderPayload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(
-          data.message || "Failed to confirm order."
-        );
-      }
-
-      // Step 6: Success
-      toast.success(
-        `Successfully confirmed ${quantity}x ${selectedItem.name}!`
-      );
-
-      // Step 7: Reset Modal and Quantity
-      setSelectedItem(null);
-      setQuantity(1);
-      setSpecialInstructions("");
-    } catch (err) {
-      console.error("Order submission error:", err);
-
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to submit order. Please try again."
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+    // Reset Modal and Quantity
+    setSelectedItem(null);
+    setQuantity(1);
+    setSpecialInstructions("");
   };
 
   // =========================================
@@ -441,11 +388,9 @@ export default function UserMenuPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => {
-              if (!isSubmitting) {
-                setSelectedItem(null);
-                setQuantity(1);
-                setSpecialInstructions("");
-              }
+              setSelectedItem(null);
+              setQuantity(1);
+              setSpecialInstructions("");
             }}
           >
             <motion.div
@@ -465,14 +410,11 @@ export default function UserMenuPage() {
 
                 <button
                   onClick={() => {
-                    if (!isSubmitting) {
-                      setSelectedItem(null);
-                      setQuantity(1);
-                      setSpecialInstructions("");
-                    }
+                    setSelectedItem(null);
+                    setQuantity(1);
+                    setSpecialInstructions("");
                   }}
-                  disabled={isSubmitting}
-                  className="absolute right-0 top-0 z-10 rounded-full bg-surface-cream p-2 text-brand-muted transition-colors hover:bg-border-soft disabled:opacity-50"
+                  className="absolute right-0 top-0 z-10 rounded-full bg-surface-cream p-2 text-brand-muted transition-colors hover:bg-border-soft"
                 >
                   <X size={18} />
                 </button>
@@ -521,8 +463,7 @@ export default function UserMenuPage() {
                         onClick={() =>
                           setQuantity((q) => Math.max(1, q - 1))
                         }
-                        disabled={isSubmitting}
-                        className="rounded-xl border border-border-soft p-2 text-brand-muted transition hover:bg-surface-cream disabled:opacity-50"
+                        className="rounded-xl border border-border-soft p-2 text-brand-muted transition hover:bg-surface-cream"
                       >
                         <Minus size={16} />
                       </button>
@@ -535,8 +476,7 @@ export default function UserMenuPage() {
                         onClick={() =>
                           setQuantity((q) => q + 1)
                         }
-                        disabled={isSubmitting}
-                        className="rounded-xl border border-border-soft p-2 text-brand-muted transition hover:bg-surface-cream disabled:opacity-50"
+                        className="rounded-xl border border-border-soft p-2 text-brand-muted transition hover:bg-surface-cream"
                       >
                         <Plus size={16} />
                       </button>
@@ -567,7 +507,6 @@ export default function UserMenuPage() {
                       placeholder="e.g. Less spicy, no onions, extra dressing..."
                       value={specialInstructions}
                       onChange={(e) => setSpecialInstructions(e.target.value)}
-                      disabled={isSubmitting}
                       className="w-full rounded-xl border border-border-soft bg-surface-warm px-3.5 py-2 text-xs text-text-main outline-none focus:border-accent-gold"
                     />
                   </div>
@@ -576,14 +515,11 @@ export default function UserMenuPage() {
 
                   <button
                     onClick={handleConfirmOrder}
-                    disabled={isSubmitting}
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-primary py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-primary/10 transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    data-testid="add-to-cart-button"
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-primary py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-primary/10 transition hover:bg-accent-hover cursor-pointer"
                   >
                     <CheckCircle2 size={18} />
-
-                    {isSubmitting
-                      ? "Confirming..."
-                      : "Confirm Selection"}
+                    Add to Cart / Confirm Selection
                   </button>
                 </div>
               </div>

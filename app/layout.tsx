@@ -3,6 +3,8 @@ import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import FloatingOrderButton from "@/components/FloatingOrderButton";
+import { CartProvider } from "@/lib/cart-context";
 
 export const metadata: Metadata = {
   title: "SAVOR Restaurant | QR Digital Menu & Table Orders",
@@ -16,9 +18,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <body className="flex min-h-full flex-col font-sans">
-        <Navbar />
-        {children}
-        <Footer />
+        <CartProvider>
+          <Navbar />
+          {children}
+          <FloatingOrderButton />
+          <Footer />
+        </CartProvider>
         <Toaster
           position="bottom-center"
           toastOptions={{

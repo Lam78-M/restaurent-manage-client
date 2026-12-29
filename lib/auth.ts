@@ -3,15 +3,14 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { MongoClient } from "mongodb";
 
-const uri =
-  process.env.MONGODB_URI ||
-  "mongodb+srv://restaurent-qr-service:Ajo6Q0luQDVZaoUc@cluster0.ngbcuvw.mongodb.net/";
+const uri = process.env.MONGODB_URI;
+if (!uri) throw new Error("MONGODB_URI is required");
+  
 
 const secret =
-  process.env.BETTER_AUTH_SECRET || "GtYm7fmgTtHtSMqUTIj023xlcBXJYPCs";
-
+  process.env.BETTER_AUTH_SECRET 
 const baseURL =
-  process.env.BETTER_AUTH_URL || "http://localhost:3000";
+  process.env.BETTER_AUTH_URL 
 
 let client: MongoClient;
 if (process.env.NODE_ENV === "development") {

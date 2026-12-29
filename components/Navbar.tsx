@@ -6,21 +6,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, Utensils, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useCart } from "@/lib/cart-context";
 
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Menu", href: "/menu" },
-  { name: "My-Order", href: "/customers-order" },
+  { name: "My Order", href: "/customers-order" },
   { name: "About", href: "/about" },
- 
 ];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const { itemCount } = useCart();
 
   // Hide public navbar on dashboard screens so it doesn't conflict with sidebar
-  if (pathname && (pathname.startsWith("/restaurant-dashboard") || pathname.startsWith("/dashboard"))) {
+  if (pathname && (pathname.startsWith("/restaurant-dashboard") || pathname.startsWith("/dashboard") || pathname.startsWith("/restaurant/dashboard"))) {
     return null;
   }
 
@@ -46,15 +47,32 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-9 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              className="text-sm font-medium text-brand-muted transition-colors duration-200 hover:text-accent-hover"
-            >
-              {link.name}
-            </Link>
-          ))}
+          {navLinks.map((link) => {
+            const isMyOrder = link.href === "/customers-order";
+            return (
+              <Link
+                key={link.name}
+                href={link.href}
+                className="text-sm font-medium text-brand-muted transition-colors duration-200 hover:text-accent-hover"
+              >
+                {isMyOrder ? (
+                  <span className="flex items-center gap-1.5">
+                    <span>My Order</span>
+                    {itemCount > 0 && (
+                      <span
+                        data-testid="navbar-order-badge"
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-gold/20 px-1.5 text-xs font-bold text-brand-primary"
+                      >
+                        ({itemCount})
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  link.name
+                )}
+              </Link>
+            );
+          })}
         </div>
 
         {/* Desktop CTA */}
@@ -88,16 +106,27 @@ export default function Navbar() {
             className="overflow-hidden border-t border-border-soft bg-surface-warm md:hidden"
           >
             <div className="flex flex-col gap-1 px-5 py-5">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-lg px-4 py-3 text-sm font-medium text-brand-primary transition-colors hover:bg-surface-cream"
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                const isMyOrder = link.href === "/customers-order";
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center justify-between rounded-lg px-4 py-3 text-sm font-medium text-brand-primary transition-colors hover:bg-surface-cream"
+                  >
+                    <span>{isMyOrder ? "My Order" : link.name}</span>
+                    {isMyOrder && itemCount > 0 && (
+                      <span
+                        data-testid="navbar-order-badge-mobile"
+                        className="rounded-full bg-accent-gold/20 px-2 py-0.5 text-xs font-bold text-brand-primary"
+                      >
+                        ({itemCount})
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
 
               <Link
                 href="/menu"
