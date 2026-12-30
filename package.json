@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "admin:bootstrap": "node scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {
     "@heroui/react": "^3.2.7",

@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import type { PublicRestaurantConfig } from "./types";
 import { DEFAULT_SAVOR_THEME } from "./theme";
@@ -28,6 +29,7 @@ export type RestaurantFetchResult =
 export async function getServerRestaurantConfig(
   slug: string
 ): Promise<RestaurantFetchResult> {
+  await connection();
   const cleanSlug = slug.trim().toLowerCase();
   const db = await getServerDb();
 
@@ -129,6 +131,7 @@ export async function checkServerManagerAccess(params: {
   role?: "super_admin" | "owner" | "manager" | "kitchen";
   restaurant?: PublicRestaurantConfig;
 }> {
+  await connection();
   const db = await getServerDb();
   const cleanSlug = params.slug.trim().toLowerCase();
 

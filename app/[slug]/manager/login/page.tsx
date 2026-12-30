@@ -38,7 +38,7 @@ async function ManagerLoginInner({
       </main>
 
       <footer className="mx-auto w-full max-w-5xl py-3 text-center text-xs text-brand-secondary/60">
-        © {new Date().getFullYear()} DineFlow Multi-Restaurant SaaS Platform
+        © 2026 DineFlow Multi-Restaurant SaaS Platform
       </footer>
     </div>
   );
