@@ -1,39 +1,88 @@
-// Centralized API configuration for QR Code Menu system
+// Centralized API configuration for multi-tenant QR Code Menu SaaS
+// All tenant & protected manager/admin calls go through the same-origin BFF proxy (/api/saas/*)
+// so HttpOnly Better Auth session cookies stay secure and Express receives a short-lived signed token.
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL 
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
-export const API_ROUTES = {
-  // Menu
-  MENU_ITEMS: `${API_BASE_URL}/api/menu-items`,
-  MENU_ITEM_BY_ID: (id: string) => `${API_BASE_URL}/api/menu-items/${id}`,
+export function getPublicTenantApi(slug: string) {
+  const s = encodeURIComponent(slug.trim().toLowerCase());
+  const base = `/api/saas/r/${s}`;
+  return {
+    CONFIG: `${base}/config`,
+    CATEGORIES: `${base}/categories`,
+    MENU_ITEMS: `${base}/menu-items`,
+    ORDERS: `${base}/orders`,
+    ORDER_BY_ID: (id: string) => `${base}/orders/${id}`,
+    BILL_REQUESTS: `${base}/bill-requests`,
+    ACTIVE_BILL_REQUEST: `${base}/bill-requests/active`,
+    INVOICE_BY_SESSION: (sessionId: string) =>
+      `${base}/invoices/session/${encodeURIComponent(sessionId)}`,
+  };
+}
 
-  // Orders
-  CONFIRMED_ITEMS: `${API_BASE_URL}/api/confirmed-items`,
-  CONFIRMED_ITEM_BY_ID: (id: string) => `${API_BASE_URL}/api/confirmed-items/${id}`,
-  ORDER_STATUS: (id: string) => `${API_BASE_URL}/api/confirmed-items/${id}/status`,
-  MANAGER_ORDERS: `${API_BASE_URL}/api/manager/confirmed-items`,
-  COMPLETED_ORDERS: `${API_BASE_URL}/api/manager/completed-orders`,
+export function getManagerTenantApi(slug: string) {
+  const s = encodeURIComponent(slug.trim().toLowerCase());
+  const base = `/api/saas/r/${s}/manager`;
+  return {
+    SETTINGS: `${base}/settings`,
+    STATS: `${base}/stats`,
+    CATEGORIES: `${base}/categories`,
+    CATEGORY_BY_ID: (id: string) => `${base}/categories/${id}`,
+    MENU_ITEMS: `${base}/menu-items`,
+    MENU_ITEM_BY_ID: (id: string) => `${base}/menu-items/${id}`,
+    ORDERS: `${base}/orders`,
+    ORDER_STATUS: (id: string) => `${base}/orders/${id}/status`,
+    KITCHEN_ORDERS: `${base}/kitchen-orders`,
+    COMPLETED_ORDERS: `${base}/completed-orders`,
+    BILL_REQUESTS: `${base}/bill-requests`,
+    BILL_REQUEST_STATUS: (id: string) => `${base}/bill-requests/${id}/status`,
+    INVOICES: `${base}/invoices`,
+    GENERATE_INVOICE: `${base}/invoices/generate`,
+    CONFIRM_PAYMENT: (id: string) => `${base}/invoices/${id}/confirm-payment`,
+    TABLES: `${base}/tables`,
+    BULK_ADD_TABLES: `${base}/tables/bulk-add`,
+    TABLE_STATUS: (tableNo: string | number) =>
+      `${base}/tables/${encodeURIComponent(String(tableNo))}/status`,
+  };
+}
 
-  // Kitchen
-  KITCHEN_ORDERS: `${API_BASE_URL}/api/kitchen/orders`,
-
-  // Billing & Invoices
-  BILL_REQUESTS: `${API_BASE_URL}/api/bill-requests`,
-  ACTIVE_BILL_REQUEST: `${API_BASE_URL}/api/bill-requests/active`,
-  BILL_REQUEST_STATUS: (id: string) => `${API_BASE_URL}/api/bill-requests/${id}/status`,
-  INVOICES: `${API_BASE_URL}/api/invoices`,
-  GENERATE_INVOICE: `${API_BASE_URL}/api/invoices/generate`,
-  INVOICE_BY_SESSION: (sessionId: string) => `${API_BASE_URL}/api/invoices/session/${sessionId}`,
-  CONFIRM_PAYMENT: (id: string) => `${API_BASE_URL}/api/invoices/${id}/confirm-payment`,
-
-  // Tables
-  TABLES: `${API_BASE_URL}/api/tables`,
-  BULK_ADD_TABLES: `${API_BASE_URL}/api/tables/bulk-add`,
-  TABLE_STATUS: (tableNo: string | number) => `${API_BASE_URL}/api/tables/${tableNo}/status`,
-  COMPLETE_SESSION: `${API_BASE_URL}/api/sessions/complete`,
-
-  // Overview Stats
-  MANAGER_STATS: `${API_BASE_URL}/api/manager/stats`,
+export const PLATFORM_API = {
+  MY_RESTAURANTS: `/api/saas/my-restaurants`,
+  ADMIN_OVERVIEW: `/api/saas/admin/overview`,
+  ADMIN_RESTAURANTS: `/api/saas/admin/restaurants`,
+  ADMIN_RESTAURANT_BY_ID: (id: string) => `/api/saas/admin/restaurants/${id}`,
+  ADMIN_MEMBERSHIPS: `/api/saas/admin/memberships`,
+  ADMIN_MEMBERSHIP_BY_ID: (id: string) => `/api/saas/admin/memberships/${id}`,
+  ADMIN_INVITATIONS: `/api/saas/admin/invitations`,
+  ADMIN_REVOKE_INVITATION: (id: string) => `/api/saas/admin/invitations/${id}/revoke`,
+  VERIFY_INVITATION: (token: string) =>
+    `/api/saas/invitations/verify?token=${encodeURIComponent(token)}`,
+  ACCEPT_INVITATION: `/api/saas/invitations/accept`,
+  REGISTER_WITH_INVITE: `/api/invitations/register`,
 };
 
+// Backwards-compatible default exports scoped to SAVOR
+const savorPublic = getPublicTenantApi("savor");
+const savorManager = getManagerTenantApi("savor");
+
+export const API_ROUTES = {
+  MENU_ITEMS: savorPublic.MENU_ITEMS,
+  MENU_ITEM_BY_ID: savorManager.MENU_ITEM_BY_ID,
+  CONFIRMED_ITEMS: savorPublic.ORDERS,
+  CONFIRMED_ITEM_BY_ID: savorPublic.ORDER_BY_ID,
+  ORDER_STATUS: savorManager.ORDER_STATUS,
+  MANAGER_ORDERS: savorManager.ORDERS,
+  COMPLETED_ORDERS: savorManager.COMPLETED_ORDERS,
+  KITCHEN_ORDERS: savorManager.KITCHEN_ORDERS,
+  BILL_REQUESTS: savorPublic.BILL_REQUESTS,
+  ACTIVE_BILL_REQUEST: savorPublic.ACTIVE_BILL_REQUEST,
+  BILL_REQUEST_STATUS: savorManager.BILL_REQUEST_STATUS,
+  INVOICES: savorManager.INVOICES,
+  GENERATE_INVOICE: savorManager.GENERATE_INVOICE,
+  INVOICE_BY_SESSION: savorPublic.INVOICE_BY_SESSION,
+  CONFIRM_PAYMENT: savorManager.CONFIRM_PAYMENT,
+  TABLES: savorManager.TABLES,
+  BULK_ADD_TABLES: savorManager.BULK_ADD_TABLES,
+  TABLE_STATUS: savorManager.TABLE_STATUS,
+  MANAGER_STATS: savorManager.STATS,
+};

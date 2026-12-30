@@ -1,29 +1,18 @@
 import type { Metadata } from "next";
 import { Toaster } from "react-hot-toast";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import FloatingOrderButton from "@/components/FloatingOrderButton";
-import { CartProvider } from "@/lib/cart-context";
 
 export const metadata: Metadata = {
-  title: "SAVOR Restaurant | QR Digital Menu & Table Orders",
-  description: "Complete restaurant QR digital menu, kitchen management, and billing system.",
+  title: "DineFlow | Multi-Restaurant QR Digital Menu & SaaS",
+  description:
+    "Multi-restaurant QR digital menu, kitchen display, billing, and management platform.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className="h-full antialiased"
-    >
-      <body className="flex min-h-full flex-col font-sans">
-        <CartProvider>
-          <Navbar />
-          {children}
-          <FloatingOrderButton />
-          <Footer />
-        </CartProvider>
+    <html lang="en" className="h-full antialiased">
+      <body className="flex min-h-full flex-col font-sans bg-surface-warm text-text-main">
+        {children}
         <Toaster
           position="bottom-center"
           toastOptions={{

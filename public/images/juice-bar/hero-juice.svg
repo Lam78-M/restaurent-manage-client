@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="citrusGlow" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#6ee7b7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f4fbf7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mangoGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="greenGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <circle cx="300" cy="300" r="280" fill="url(#citrusGlow)"/>
+  <!-- Straw back -->
+  <rect x="235" y="95" width="12" height="170" rx="6" transform="rotate(-10 235 95)" fill="#0f4c3a"/>
+  <!-- Left Mango Juice Bottle -->
+  <rect x="172" y="190" width="132" height="270" rx="34" fill="#ffffff" stroke="#d1fae5" stroke-width="5"/>
+  <rect x="184" y="242" width="108" height="206" rx="26" fill="url(#mangoGlass)"/>
+  <rect x="206" y="156" width="64" height="38" rx="12" fill="#f59e0b"/>
+  <ellipse cx="238" cy="242" rx="54" ry="12" fill="#fde68a"/>
+  <circle cx="215" cy="310" r="9" fill="#ffffff" fill-opacity="0.35"/>
+  <circle cx="254" cy="370" r="14" fill="#ffffff" fill-opacity="0.22"/>
+  <!-- Right Green Detox Bottle -->
+  <rect x="316" y="220" width="122" height="240" rx="32" fill="#ffffff" stroke="#d1fae5" stroke-width="5"/>
+  <rect x="328" y="270" width="98" height="178" rx="24" fill="url(#greenGlass)"/>
+  <rect x="348" y="188" width="58" height="36" rx="12" fill="#0f4c3a"/>
+  <ellipse cx="377" cy="270" rx="49" ry="10" fill="#a7f3d0"/>
+  <circle cx="362" cy="340" r="11" fill="#ffffff" fill-opacity="0.25"/>
+  <circle cx="394" cy="392" r="8" fill="#ffffff" fill-opacity="0.35"/>
+  <!-- Orange Slice -->
+  <circle cx="154" cy="430" r="56" fill="#f97316"/>
+  <circle cx="154" cy="430" r="46" fill="#fff7ed"/>
+  <circle cx="154" cy="430" r="40" fill="#fb923c"/>
+  <g stroke="#fff7ed" stroke-width="4">
+    <line x1="154" y1="386" x2="154" y2="474"/>
+    <line x1="110" y1="430" x2="198" y2="430"/>
+    <line x1="123" y1="399" x2="185" y2="461"/>
+    <line x1="185" y1="399" x2="123" y2="461"/>
+  </g>
+  <!-- Mint Leaves -->
+  <path d="M412 182 C438 145, 480 152, 468 184 C458 212, 424 205, 412 182 Z" fill="#10b981"/>
+  <path d="M132 232 C102 204, 108 168, 138 178 C162 186, 154 218, 132 232 Z" fill="#059669"/>
+</svg>
