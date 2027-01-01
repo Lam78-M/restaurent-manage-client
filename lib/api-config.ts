@@ -4,7 +4,10 @@
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
-export function getPublicTenantApi(slug: string) {
+const publicApiCache = new Map<string, ReturnType<typeof createPublicTenantApi>>();
+const managerApiCache = new Map<string, ReturnType<typeof createManagerTenantApi>>();
+
+function createPublicTenantApi(slug: string) {
   const s = encodeURIComponent(slug.trim().toLowerCase());
   const base = `/api/saas/r/${s}`;
   return {
@@ -20,7 +23,7 @@ export function getPublicTenantApi(slug: string) {
   };
 }
 
-export function getManagerTenantApi(slug: string) {
+function createManagerTenantApi(slug: string) {
   const s = encodeURIComponent(slug.trim().toLowerCase());
   const base = `/api/saas/r/${s}/manager`;
   return {
@@ -44,6 +47,24 @@ export function getManagerTenantApi(slug: string) {
     TABLE_STATUS: (tableNo: string | number) =>
       `${base}/tables/${encodeURIComponent(String(tableNo))}/status`,
   };
+}
+
+export function getPublicTenantApi(slug: string) {
+  const key = slug.trim().toLowerCase();
+  const cached = publicApiCache.get(key);
+  if (cached) return cached;
+  const created = createPublicTenantApi(key);
+  publicApiCache.set(key, created);
+  return created;
+}
+
+export function getManagerTenantApi(slug: string) {
+  const key = slug.trim().toLowerCase();
+  const cached = managerApiCache.get(key);
+  if (cached) return cached;
+  const created = createManagerTenantApi(key);
+  managerApiCache.set(key, created);
+  return created;
 }
 
 export const PLATFORM_API = {

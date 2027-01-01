@@ -173,7 +173,7 @@ export default function MyOrderView() {
         }
       }
     },
-    [slug, api.ORDERS, api.ACTIVE_BILL_REQUEST, api]
+    [slug, api]
   );
 
   useEffect(() => {

@@ -10,18 +10,19 @@ const dbName = process.env.MONGODB_DB_NAME || "qr_menu_db";
 const secret = process.env.BETTER_AUTH_SECRET;
 const baseURL = process.env.BETTER_AUTH_URL;
 
-let client: MongoClient;
-if (process.env.NODE_ENV === "development") {
-  const globalWithMongo = global as typeof globalThis & {
-    _mongoClient?: MongoClient;
-  };
-  if (!globalWithMongo._mongoClient) {
-    globalWithMongo._mongoClient = new MongoClient(uri);
-  }
-  client = globalWithMongo._mongoClient;
-} else {
-  client = new MongoClient(uri);
+const globalWithMongo = global as typeof globalThis & {
+  _mongoClient?: MongoClient;
+};
+
+if (!globalWithMongo._mongoClient) {
+  globalWithMongo._mongoClient = new MongoClient(uri, {
+    maxPoolSize: 5,
+    minPoolSize: 0,
+    serverSelectionTimeoutMS: 8000,
+  });
 }
+
+const client: MongoClient = globalWithMongo._mongoClient;
 
 const db = client.db(dbName);
 

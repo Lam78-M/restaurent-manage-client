@@ -33,17 +33,19 @@ async function handleProxy(
     const contentType = req.headers.get("content-type");
     if (contentType) forwardHeaders.set("content-type", contentType);
 
-    // NEVER trust any client-supplied Authorization header!
-    const session = await auth.api.getSession({ headers: await headers() });
+    // Only hit MongoDB/Better Auth session store for protected endpoints!
+    // Keeps public customer menu & order endpoints fast and avoids double DB load.
+    if (needsAuth) {
+      // NEVER trust any client-supplied Authorization header!
+      const session = await auth.api.getSession({ headers: await headers() });
 
-    if (needsAuth && !session?.user) {
-      return NextResponse.json(
-        { success: false, code: "UNAUTHORIZED", message: "Please sign in to continue." },
-        { status: 401 }
-      );
-    }
+      if (!session?.user) {
+        return NextResponse.json(
+          { success: false, code: "UNAUTHORIZED", message: "Please sign in to continue." },
+          { status: 401 }
+        );
+      }
 
-    if (session?.user) {
       const userWithRole = session.user as typeof session.user & { platformRole?: string };
       const bridgeToken = signInternalBridgeToken({
         sub: session.user.id,
