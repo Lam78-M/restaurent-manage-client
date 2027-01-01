@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import { ShieldAlert, Loader2 } from "lucide-react";
 import { auth } from "@/lib/auth";
@@ -10,6 +11,7 @@ const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB_NAME || "qr_menu_db";
 
 async function isSuperAdmin(userId: string, email: string): Promise<boolean> {
+  await connection();
   if (!uri) return false;
   const g = global as typeof globalThis & { _adminCheckMongo?: MongoClient };
   if (!g._adminCheckMongo) {
@@ -26,7 +28,7 @@ async function isSuperAdmin(userId: string, email: string): Promise<boolean> {
 async function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
-    redirect(`/savor/manager/login?redirect=${encodeURIComponent("/admin")}`);
+    redirect(`/admin/login?redirect=${encodeURIComponent("/admin")}`);
   }
 
   const allowed = await isSuperAdmin(session.user.id, session.user.email);
@@ -39,14 +41,22 @@ async function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
           <h1 className="text-xl font-black">403 — Super Admin Only</h1>
           <p className="mt-2 text-xs text-brand-muted">
-            Your account ({session.user.email}) does not have Super Admin platform permissions.
+            Your current session ({session.user.email}) does not have Super Admin platform permissions.
           </p>
-          <Link
-            href="/"
-            className="mt-6 inline-block rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-white"
-          >
-            Go Home
-          </Link>
+          <div className="mt-6 flex flex-col gap-2">
+            <Link
+              href="/admin/login?redirect=%2Fadmin"
+              className="rounded-xl bg-brand-primary px-5 py-2.5 text-xs font-bold text-accent-gold"
+            >
+              Sign In as Super Admin
+            </Link>
+            <Link
+              href="/"
+              className="rounded-xl border border-border-soft px-5 py-2.5 text-xs font-semibold text-brand-muted"
+            >
+              Go Home
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -55,7 +65,7 @@ async function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
+export default function SuperAdminPanelLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={

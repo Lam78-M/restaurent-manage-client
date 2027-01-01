@@ -13,9 +13,11 @@ import {
   Copy,
   CheckCircle2,
   Ban,
+  LogOut,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { PLATFORM_API } from "@/lib/api-config";
+import { signOut, useSession } from "@/lib/auth-client";
 
 interface AdminOverview {
   totalRestaurants: number;
@@ -56,11 +58,13 @@ interface AdminInvitation {
 }
 
 export default function SuperAdminDashboardPage() {
+  const { data: session } = useSession();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [restaurants, setRestaurants] = useState<AdminRestaurant[]>([]);
   const [memberships, setMemberships] = useState<AdminMembership[]>([]);
   const [invitations, setInvitations] = useState<AdminInvitation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Create restaurant form
   const [newRest, setNewRest] = useState({
@@ -112,6 +116,16 @@ export default function SuperAdminDashboardPage() {
     const t = window.setTimeout(() => void loadAll(), 0);
     return () => window.clearTimeout(t);
   }, [loadAll]);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+    } finally {
+      window.location.href = "/admin/login";
+    }
+  };
 
   const handleCreateRestaurant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,7 +214,7 @@ export default function SuperAdminDashboardPage() {
   return (
     <div className="min-h-screen bg-surface-warm text-text-main">
       <header className="bg-brand-primary px-6 py-5 text-white shadow-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-gold text-brand-primary">
               <Shield size={22} />
@@ -208,14 +222,16 @@ export default function SuperAdminDashboardPage() {
             <div>
               <h1 className="text-xl font-black">DineFlow Super Admin</h1>
               <p className="text-xs text-brand-secondary">
-                Multi-Tenant Platform Governance, Restaurants & Manager Invitations
+                {session?.user?.email
+                  ? `Signed in as ${session.user.email}`
+                  : "Multi-Tenant Platform Governance, Restaurants & Manager Invitations"}
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => void loadAll()}
-              className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold hover:bg-white/20"
+              className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold hover:bg-white/20 cursor-pointer"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Sync
             </button>
@@ -225,6 +241,13 @@ export default function SuperAdminDashboardPage() {
             >
               SAVOR Manager
             </Link>
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex items-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/10 cursor-pointer disabled:opacity-50"
+            >
+              <LogOut size={14} /> Log Out
+            </button>
           </div>
         </div>
       </header>
