@@ -84,12 +84,15 @@ export default function TenantSettingsPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        window.localStorage.setItem(`manager_sound_enabled:${slug}`, String(form.audioAlerts));
         setSaved(true);
         toast.success("Settings saved to MongoDB!");
         setTimeout(() => setSaved(false), 3000);
       } else {
         toast.error(data.message || "Failed to save settings.");
       }
+    } catch {
+      toast.error("Network error while saving settings.");
     } finally {
       setSaving(false);
     }
@@ -206,6 +209,24 @@ export default function TenantSettingsPage() {
                 <option value="€">€ (EUR)</option>
                 <option value="£">£ (GBP)</option>
               </select>
+            </div>
+            <div className="sm:col-span-3">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border-soft bg-surface-warm p-3.5">
+                <div>
+                  <p className="text-xs font-bold text-brand-primary">
+                    Audio Chime on New Orders & Bill Requests
+                  </p>
+                  <p className="text-[11px] text-brand-muted">
+                    Plays a sound alert whenever a customer places an order or asks for the bill.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.audioAlerts}
+                  onChange={(e) => setForm({ ...form, audioAlerts: e.target.checked })}
+                  className="h-5 w-5 accent-brand-primary cursor-pointer"
+                />
+              </label>
             </div>
           </div>
         </div>

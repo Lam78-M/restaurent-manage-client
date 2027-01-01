@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import { ShieldCheck, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { PLATFORM_API } from "@/lib/api-config";
 
@@ -67,13 +68,18 @@ function InviteContent() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.message || "Could not complete registration.");
+        const msg = data.message || "Could not complete registration.";
+        setError(msg);
+        toast.error(msg);
         setSubmitting(false);
         return;
       }
+      toast.success("Account activated! You can now sign in.");
       setDone(true);
     } catch {
-      setError("Unexpected error while creating your account.");
+      const msg = "Unexpected error while creating your account.";
+      setError(msg);
+      toast.error(msg);
       setSubmitting(false);
     }
   };

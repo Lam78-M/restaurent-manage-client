@@ -16,7 +16,7 @@ export default function TenantBillingPage() {
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [loading, setLoading] = useState(true);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async (isSilent = false) => {
     try {
       const [reqRes, invRes] = await Promise.all([
         fetch(api.BILL_REQUESTS, { cache: "no-store" }),
@@ -26,14 +26,16 @@ export default function TenantBillingPage() {
       const invData = await invRes.json();
       if (reqData.success) setBillRequests(reqData.data);
       if (invData.success) setInvoices(invData.data);
+    } catch {
+      if (!isSilent) toast.error("Could not load billing data.");
     } finally {
       setLoading(false);
     }
   }, [api.BILL_REQUESTS, api.INVOICES]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => void fetchAll(), 0);
-    const interval = window.setInterval(() => void fetchAll(), 5000);
+    const t = window.setTimeout(() => void fetchAll(false), 0);
+    const interval = window.setInterval(() => void fetchAll(true), 5000);
     return () => {
       window.clearTimeout(t);
       window.clearInterval(interval);
@@ -41,45 +43,53 @@ export default function TenantBillingPage() {
   }, [fetchAll]);
 
   const generateInvoice = async (req: any) => {
-    const res = await fetch(api.GENERATE_INVOICE, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sessionId: req.sessionId,
-        tableNo: req.tableNo,
-        guestId: req.guestId,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      toast.success("Official invoice generated!");
-      setActiveInvoice(data.data);
-      void fetchAll();
-    } else {
-      toast.error(data.message || "Failed to generate invoice.");
+    try {
+      const res = await fetch(api.GENERATE_INVOICE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: req.sessionId,
+          tableNo: req.tableNo,
+          guestId: req.guestId,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success("Official invoice generated!");
+        setActiveInvoice(data.data);
+        void fetchAll(true);
+      } else {
+        toast.error(data.message || "Failed to generate invoice.");
+      }
+    } catch {
+      toast.error("Network error while generating invoice.");
     }
   };
 
   const confirmPayment = async () => {
     if (!activeInvoice) return;
-    const res = await fetch(api.CONFIRM_PAYMENT(activeInvoice._id), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paymentMethod }),
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      toast.success(data.message || "Payment confirmed!");
-      setActiveInvoice({ ...activeInvoice, paymentStatus: "Paid", paymentMethod });
-      void fetchAll();
-    } else {
-      toast.error(data.message || "Payment confirmation failed.");
+    try {
+      const res = await fetch(api.CONFIRM_PAYMENT(activeInvoice._id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentMethod }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message || "Payment confirmed!");
+        setActiveInvoice({ ...activeInvoice, paymentStatus: "Paid", paymentMethod });
+        void fetchAll(true);
+      } else {
+        toast.error(data.message || "Payment confirmation failed.");
+      }
+    } catch {
+      toast.error("Network error while confirming payment.");
     }
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-primary text-accent-gold">
             <Receipt size={24} />
@@ -158,7 +168,7 @@ export default function TenantBillingPage() {
           Invoices ({invoices.length})
         </h2>
         <div className="overflow-x-auto rounded-2xl border border-border-soft bg-surface-white">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[500px] text-left text-xs">
             <thead className="border-b border-border-soft bg-surface-cream font-bold text-brand-muted">
               <tr>
                 <th className="p-3">Invoice #</th>

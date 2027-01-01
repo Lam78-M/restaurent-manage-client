@@ -122,6 +122,9 @@ export default function SuperAdminDashboardPage() {
     setLoggingOut(true);
     try {
       await signOut();
+      toast.success("Signed out safely.");
+    } catch {
+      toast.error("Sign out encountered an issue.");
     } finally {
       window.location.href = "/admin/login";
     }
@@ -162,17 +165,24 @@ export default function SuperAdminDashboardPage() {
 
   const toggleRestaurantActive = async (r: AdminRestaurant) => {
     const nextActive = !r.isActive;
-    const res = await fetch(PLATFORM_API.ADMIN_RESTAURANT_BY_ID(r._id), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        isActive: nextActive,
-        subscription: { status: nextActive ? "active" : "suspended" },
-      }),
-    });
-    if (res.ok) {
-      toast.success(`${r.name} ${nextActive ? "reactivated" : "suspended"}.`);
-      void loadAll();
+    try {
+      const res = await fetch(PLATFORM_API.ADMIN_RESTAURANT_BY_ID(r._id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isActive: nextActive,
+          subscription: { status: nextActive ? "active" : "suspended" },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(`${r.name} ${nextActive ? "reactivated" : "suspended"}.`);
+        void loadAll();
+      } else {
+        toast.error(data.message || "Failed to update restaurant status.");
+      }
+    } catch {
+      toast.error("Network error updating restaurant.");
     }
   };
 
@@ -197,14 +207,21 @@ export default function SuperAdminDashboardPage() {
   };
 
   const updateMembershipStatus = async (id: string, status: "active" | "suspended" | "revoked") => {
-    const res = await fetch(PLATFORM_API.ADMIN_MEMBERSHIP_BY_ID(id), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
-      toast.success(`Membership set to ${status}.`);
-      void loadAll();
+    try {
+      const res = await fetch(PLATFORM_API.ADMIN_MEMBERSHIP_BY_ID(id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(`Membership set to ${status}.`);
+        void loadAll();
+      } else {
+        toast.error(data.message || "Failed to update membership.");
+      }
+    } catch {
+      toast.error("Network error updating membership.");
     }
   };
 
@@ -213,7 +230,7 @@ export default function SuperAdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-surface-warm text-text-main">
-      <header className="bg-brand-primary px-6 py-5 text-white shadow-md">
+      <header className="bg-brand-primary px-4 py-4 text-white shadow-md sm:px-6 sm:py-5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-gold text-brand-primary">
@@ -228,7 +245,7 @@ export default function SuperAdminDashboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => void loadAll()}
               className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold hover:bg-white/20 cursor-pointer"
@@ -287,7 +304,7 @@ export default function SuperAdminDashboardPage() {
             <Store size={20} className="text-accent-gold" /> Restaurants
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-border-soft bg-surface-cream font-bold text-brand-muted">
                 <tr>
                   <th className="p-3">Restaurant</th>
@@ -498,7 +515,7 @@ export default function SuperAdminDashboardPage() {
             <Users size={20} className="text-accent-gold" /> Manager Memberships ({memberships.length})
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-border-soft bg-surface-cream font-bold text-brand-muted">
                 <tr>
                   <th className="p-3">Manager</th>

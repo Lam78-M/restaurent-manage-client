@@ -21,6 +21,9 @@ export default function TenantCategoriesPage() {
       const res = await fetch(api.CATEGORIES, { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.success) setCategories(data.data);
+      else toast.error(data.message || "Could not load categories.");
+    } catch {
+      toast.error("Could not connect to server.");
     } finally {
       setLoading(false);
     }
@@ -51,23 +54,37 @@ export default function TenantCategoriesPage() {
   };
 
   const toggleActive = async (cat: MenuCategory) => {
-    const res = await fetch(api.CATEGORY_BY_ID(cat._id), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !cat.isActive }),
-    });
-    if (res.ok) {
-      toast.success("Updated!");
-      void load();
+    try {
+      const res = await fetch(api.CATEGORY_BY_ID(cat._id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !cat.isActive }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(`Category marked ${cat.isActive ? "hidden" : "active"}.`);
+        void load();
+      } else {
+        toast.error(data.message || "Failed to update category.");
+      }
+    } catch {
+      toast.error("Could not update category.");
     }
   };
 
   const removeCategory = async (id: string) => {
     if (!confirm("Delete this category?")) return;
-    const res = await fetch(api.CATEGORY_BY_ID(id), { method: "DELETE" });
-    if (res.ok) {
-      toast.success("Deleted.");
-      void load();
+    try {
+      const res = await fetch(api.CATEGORY_BY_ID(id), { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success("Category deleted.");
+        void load();
+      } else {
+        toast.error(data.message || "Failed to delete category.");
+      }
+    } catch {
+      toast.error("Could not delete category.");
     }
   };
 

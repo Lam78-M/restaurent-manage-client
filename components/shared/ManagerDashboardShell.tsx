@@ -27,6 +27,7 @@ import { useSession, signOut } from "@/lib/auth-client";
 import { RestaurantProvider } from "@/lib/restaurant-context";
 import { buildThemeStyle, buildTenantPath } from "@/lib/theme";
 import type { PublicRestaurantConfig } from "@/lib/types";
+import { ManagerAlertBell, useManagerLiveAlerts } from "./ManagerAlerts";
 
 export default function ManagerDashboardShell({
   restaurant,
@@ -41,21 +42,32 @@ export default function ManagerDashboardShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: session } = useSession();
+  const alerts = useManagerLiveAlerts(restaurant.slug, true);
 
   const base = buildTenantPath(restaurant.slug, "/manager");
   const menuItems = [
-    { label: "Overview", href: `${base}/overview`, icon: LayoutDashboard },
-    { label: "Live Orders", href: `${base}/orders`, icon: ShoppingBag },
-    { label: "Kitchen Display (KDS)", href: `${base}/kitchen`, icon: ChefHat },
-    { label: "Billing & Invoices", href: `${base}/billing`, icon: Receipt },
-    { label: "Table Management", href: `${base}/tables`, icon: Table2 },
-    { label: "Categories", href: `${base}/categories`, icon: Tags },
-    { label: "Menu Management", href: `${base}/manage-items`, icon: Utensils },
-    { label: "Add New Item", href: `${base}/add-new-items`, icon: Plus },
-    { label: "Completed Orders", href: `${base}/completed-orders`, icon: ChartNoAxesCombined },
-    { label: "Sales Analytics", href: `${base}/analytics`, icon: ChartNoAxesCombined },
-    { label: "Table QR Codes", href: `${base}/qr-codes`, icon: QrCode },
-    { label: "Settings & Branding", href: `${base}/settings`, icon: Settings },
+    { label: "Overview", href: `${base}/overview`, icon: LayoutDashboard, badge: 0 },
+    {
+      label: "Live Orders",
+      href: `${base}/orders`,
+      icon: ShoppingBag,
+      badge: alerts.pendingOrderCount,
+    },
+    { label: "Kitchen Display (KDS)", href: `${base}/kitchen`, icon: ChefHat, badge: 0 },
+    {
+      label: "Billing & Invoices",
+      href: `${base}/billing`,
+      icon: Receipt,
+      badge: alerts.openBillCount,
+    },
+    { label: "Table Management", href: `${base}/tables`, icon: Table2, badge: 0 },
+    { label: "Categories", href: `${base}/categories`, icon: Tags, badge: 0 },
+    { label: "Menu Management", href: `${base}/manage-items`, icon: Utensils, badge: 0 },
+    { label: "Add New Item", href: `${base}/add-new-items`, icon: Plus, badge: 0 },
+    { label: "Completed Orders", href: `${base}/completed-orders`, icon: ChartNoAxesCombined, badge: 0 },
+    { label: "Sales Analytics", href: `${base}/analytics`, icon: ChartNoAxesCombined, badge: 0 },
+    { label: "Table QR Codes", href: `${base}/qr-codes`, icon: QrCode, badge: 0 },
+    { label: "Settings & Branding", href: `${base}/settings`, icon: Settings, badge: 0 },
   ];
 
   const managerName = session?.user?.name || "Manager";
@@ -106,14 +118,25 @@ export default function ManagerDashboardShell({
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                 active
                   ? "bg-accent-gold font-bold text-brand-primary shadow-lg shadow-black/10"
                   : "text-brand-secondary hover:bg-brand-dark hover:text-white"
               }`}
             >
-              <Icon size={18} />
-              {item.label}
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon size={18} className="shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {item.badge > 0 && (
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
+                    active ? "bg-brand-primary text-accent-gold" : "bg-rose-600 text-white"
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -202,21 +225,47 @@ export default function ManagerDashboardShell({
         </AnimatePresence>
 
         <main className="lg:ml-[268px]">
-          <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-border-soft bg-surface-warm/95 px-5 backdrop-blur-xl md:px-8">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between gap-3 border-b border-border-soft bg-surface-warm/95 px-4 backdrop-blur-xl md:px-8">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 onClick={() => setMobileOpen(true)}
-                className="rounded-lg p-2 text-brand-primary hover:bg-surface-cream lg:hidden"
+                className="relative shrink-0 rounded-lg p-2 text-brand-primary hover:bg-surface-cream lg:hidden"
                 aria-label="Toggle Navigation Menu"
               >
                 <Menu size={22} />
+                {alerts.totalAlerts > 0 && (
+                  <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-surface-warm" />
+                )}
               </button>
-              <div>
-                <p className="font-bold text-text-main">{restaurant.name} Workspace</p>
-                <p className="text-xs text-brand-muted">
-                  Isolated tenant dashboard • /{restaurant.slug}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-text-main sm:text-base">
+                  {restaurant.name}
+                </p>
+                <p className="truncate text-[11px] text-brand-muted">
+                  Manager dashboard • /{restaurant.slug}
                 </p>
               </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {alerts.pendingOrderCount > 0 && (
+                <Link
+                  href={`${base}/orders`}
+                  className="hidden items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-black text-amber-900 sm:inline-flex"
+                >
+                  <ShoppingBag size={14} />
+                  {alerts.pendingOrderCount} Pending
+                </Link>
+              )}
+              <ManagerAlertBell
+                slug={restaurant.slug}
+                currency={restaurant.settings?.currency || "৳"}
+                pendingOrders={alerts.pendingOrders}
+                openBills={alerts.openBills}
+                soundEnabled={alerts.soundEnabled}
+                toggleSound={alerts.toggleSound}
+                testChime={alerts.testChime}
+              />
             </div>
           </header>
 

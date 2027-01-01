@@ -19,6 +19,9 @@ export default function TenantTablesPage() {
       const res = await fetch(api.TABLES, { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.success) setTables(data.data);
+      else toast.error(data.message || "Could not load tables.");
+    } catch {
+      toast.error("Could not connect to server.");
     } finally {
       setLoading(false);
     }
@@ -44,23 +47,30 @@ export default function TenantTablesPage() {
       } else {
         toast.error(data.message || "Failed to add tables.");
       }
+    } catch {
+      toast.error("Network error while adding tables.");
     } finally {
       setAdding(false);
     }
   };
 
   const resetTable = async (tableNo: string) => {
-    const res = await fetch(api.TABLE_STATUS(tableNo), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "Available" }),
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      toast.success(`Table ${tableNo} is now Available.`);
-      void fetchTables();
-    } else {
-      toast.error(data.message || "Failed to reset table.");
+    if (!confirm(`Reset Table ${tableNo} to Available? This clears its active session.`)) return;
+    try {
+      const res = await fetch(api.TABLE_STATUS(tableNo), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Available" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(`Table ${tableNo} is now Available.`);
+        void fetchTables();
+      } else {
+        toast.error(data.message || "Failed to reset table.");
+      }
+    } catch {
+      toast.error("Network error while resetting table.");
     }
   };
 
@@ -78,7 +88,7 @@ export default function TenantTablesPage() {
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={bulkAdd}
             disabled={adding}

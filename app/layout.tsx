@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Toaster
           position="bottom-center"
+          containerStyle={{ zIndex: 9999 }}
           toastOptions={{
             duration: 4000,
             style: {
@@ -22,6 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               color: "var(--brand-forest-green)",
               border: "1px solid var(--border-soft-beige)",
               borderRadius: "12px",
+              maxWidth: "min(92vw, 420px)",
+              fontSize: "13px",
+              fontWeight: 600,
             },
             success: {
               iconTheme: {

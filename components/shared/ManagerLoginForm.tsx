@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
 import { signIn } from "@/lib/auth-client";
 import {
   ChefHat,
@@ -54,16 +55,21 @@ export default function ManagerLoginForm({
       });
 
       if (result.error) {
-        setErrorMsg(result.error.message || "Invalid email or password.");
+        const msg = result.error.message || "Invalid email or password.";
+        setErrorMsg(msg);
+        toast.error(msg);
         setIsLoading(false);
         return;
       }
 
       setSuccessMsg("Verified! Opening your workspace...");
+      toast.success("Signed in successfully! Opening workspace...");
       // Use full navigation so server layout immediately checks HttpOnly session cookie
       window.location.href = redirectParam;
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Unexpected error during sign-in.");
+      const msg = err instanceof Error ? err.message : "Unexpected error during sign-in.";
+      setErrorMsg(msg);
+      toast.error(msg);
       setIsLoading(false);
     }
   };
